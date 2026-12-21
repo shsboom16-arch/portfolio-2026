@@ -12,7 +12,7 @@
     menu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
     addEventListener('keydown', e => { if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false); });
 
-    // In-page video player (Google Drive preview). Tiles keep their Drive href as a fallback.
+    // In-page video player (Google Drive preview). The Drive link is offered inside the player.
     const player = document.getElementById('player');
     const frame = document.getElementById('playerFrame');
     const iframe = document.getElementById('playerIframe');
@@ -38,10 +38,7 @@
         document.body.style.overflow = '';
         lastTile?.focus();
     }
-    document.querySelectorAll('[data-video]').forEach(tile => tile.addEventListener('click', e => {
-        e.preventDefault();
-        openVideo(tile);
-    }));
+    document.querySelectorAll('[data-video]').forEach(tile => tile.addEventListener('click', () => openVideo(tile)));
     closeBtn?.addEventListener('click', closeVideo);
     player?.addEventListener('click', e => { if (e.target === player) closeVideo(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && player && !player.hidden) closeVideo(); });
