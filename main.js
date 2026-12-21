@@ -1,4 +1,4 @@
-// s7s portfolio: mobile menu + chrome line waves in the hero
+// s7s portfolio: mobile menu, in-page video player, line waves in the hero
 (() => {
     // Mobile menu
     const btn = document.getElementById('menuBtn');
@@ -11,6 +11,40 @@
     btn?.addEventListener('click', () => setMenu(menu.hidden));
     menu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
     addEventListener('keydown', e => { if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false); });
+
+    // In-page video player (Google Drive preview). Tiles keep their Drive href as a fallback.
+    const player = document.getElementById('player');
+    const frame = document.getElementById('playerFrame');
+    const iframe = document.getElementById('playerIframe');
+    const title = document.getElementById('playerTitle');
+    const link = document.getElementById('playerLink');
+    const closeBtn = document.getElementById('playerClose');
+    let lastTile = null;
+
+    function openVideo(tile) {
+        lastTile = tile;
+        const id = tile.dataset.video;
+        title.textContent = tile.dataset.title || '';
+        link.href = `https://drive.google.com/file/d/${id}/view`;
+        frame.classList.toggle('vertical', tile.dataset.aspect === 'vertical');
+        iframe.src = `https://drive.google.com/file/d/${id}/preview`;
+        player.hidden = false;
+        document.body.style.overflow = 'hidden';
+        closeBtn.focus();
+    }
+    function closeVideo() {
+        player.hidden = true;
+        iframe.src = 'about:blank';
+        document.body.style.overflow = '';
+        lastTile?.focus();
+    }
+    document.querySelectorAll('[data-video]').forEach(tile => tile.addEventListener('click', e => {
+        e.preventDefault();
+        openVideo(tile);
+    }));
+    closeBtn?.addEventListener('click', closeVideo);
+    player?.addEventListener('click', e => { if (e.target === player) closeVideo(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && player && !player.hidden) closeVideo(); });
 
     // Hero waves: two fans of thin silver lines that drift slowly
     const cv = document.getElementById('waves');
