@@ -1,4 +1,4 @@
-// s7s portfolio: menu, video player, 3D tilt, scroll reveal, cursor, hero line waves
+// s7s portfolio: mobile menu, in-page video player, line waves in the hero
 (() => {
     // Mobile menu
     const btn = document.getElementById('menuBtn');
@@ -42,66 +42,6 @@
     closeBtn?.addEventListener('click', closeVideo);
     player?.addEventListener('click', e => { if (e.target === player) closeVideo(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && player && !player.hidden) closeVideo(); });
-
-    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // 3D tilt with a glare that follows the pointer
-    if (fine && !still) document.querySelectorAll('.tilt').forEach(el => {
-        el.addEventListener('pointermove', e => {
-            const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-            el.classList.add('hover');
-            el.style.setProperty('--ry', `${(x - .5) * 14}deg`);
-            el.style.setProperty('--rx', `${(.5 - y) * 12}deg`);
-            el.style.setProperty('--mx', `${x * 100}%`);
-            el.style.setProperty('--my', `${y * 100}%`);
-        });
-        el.addEventListener('pointerleave', () => {
-            el.classList.remove('hover');
-            el.style.setProperty('--rx', '0deg');
-            el.style.setProperty('--ry', '0deg');
-        });
-    });
-
-    // Scroll reveal (cards tip up into place)
-    const revealer = new IntersectionObserver(entries => entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        const sibs = [...en.target.parentElement.children].filter(c => c.classList.contains('reveal'));
-        en.target.style.transitionDelay = `${Math.max(0, sibs.indexOf(en.target)) * 80}ms`;
-        en.target.classList.add('in');
-        setTimeout(() => { en.target.style.transitionDelay = ''; }, 1400);
-        revealer.unobserve(en.target);
-    }), { threshold: .15 });
-    document.querySelectorAll('.reveal').forEach(el => still ? el.classList.add('in') : revealer.observe(el));
-
-    // Stats count up
-    const counter = new IntersectionObserver(entries => entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        const b = en.target, end = +b.dataset.count, plus = b.textContent.includes('+') ? '+' : '';
-        const t0 = performance.now();
-        const step = now => { const k = Math.min(1, (now - t0) / 1200); b.textContent = Math.round(end * (1 - (1 - k) ** 3)) + plus; if (k < 1) requestAnimationFrame(step); };
-        if (!still) requestAnimationFrame(step);
-        counter.unobserve(b);
-    }), { threshold: .6 });
-    document.querySelectorAll('[data-count]').forEach(b => counter.observe(b));
-
-    // Logo pattern spotlight follows the pointer
-    const bgp = document.getElementById('bgp');
-    if (fine && bgp) addEventListener('pointermove', e => {
-        bgp.style.setProperty('--cx', e.clientX + 'px');
-        bgp.style.setProperty('--cy', e.clientY + 'px');
-    }, { passive: true });
-
-    // Cursor that turns into a Play button over videos
-    const cur = document.getElementById('cursor');
-    if (fine && cur) {
-        addEventListener('pointermove', e => {
-            cur.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-            cur.classList.add('on');
-            cur.classList.toggle('play', !!e.target.closest('[data-video]'));
-        }, { passive: true });
-        document.addEventListener('pointerleave', () => cur.classList.remove('on'));
-    }
 
     // Hero waves: two fans of thin silver lines that drift slowly
     const cv = document.getElementById('waves');
