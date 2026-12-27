@@ -5,6 +5,8 @@
 @font-face{font-family:"Satoshi";src:url("assets/fonts/Satoshi-400.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Satoshi";src:url("assets/fonts/Satoshi-500.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Satoshi";src:url("assets/fonts/Satoshi-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url("assets/fonts/PlexArabic-500.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0600-06FF}
+@font-face{font-family:"Plex Arabic";src:url("assets/fonts/PlexArabic-700.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF}
 
 :root{
   --bg:#0A0A0A;--ink:#F5F5F3;--ash:#8C8C8C;--graphite:#2A2A2A;
@@ -63,6 +65,16 @@ p{margin:0}
 .stats b{font:700 clamp(40px,5vw,56px)/1 "New Title",sans-serif}
 .stats span{color:var(--ash);font-size:14px}
 .tools{display:flex;justify-content:center;flex-wrap:wrap;gap:14px 44px;padding:0 16px 30px;color:#6f6f69;font-weight:700;font-size:15px}
+
+/* prompt skill download */
+#skill{padding-top:30px;font-family:"Plex Arabic",Satoshi,sans-serif}
+.skill{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;padding:26px 30px}
+.skill h2{font:700 26px/1.5 "Plex Arabic",Satoshi,sans-serif}
+.skill p{color:#c4c4c0;font-weight:500;line-height:1.8}
+.skill p a{text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
+.skill bdi{font-family:Satoshi,sans-serif}
+.skill .btn{font-size:18px;min-height:54px;padding:12px 32px;flex:none}
+@media(max-width:760px){.skill{flex-direction:column;align-items:stretch;padding:22px}}
 
 /* sections */
 .sec{padding:90px 0}
