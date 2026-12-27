@@ -1,238 +1,159 @@
-// ==========================================================================
-// Hussein Mohamed - Luxury Interactive Engine & Accessible Video Modal
-// ==========================================================================
+// s7s portfolio: menu, video player, 3D tilt, scroll reveal, cursor, hero line waves
+(() => {
+    // Mobile menu
+    const btn = document.getElementById('menuBtn');
+    const menu = document.getElementById('mobileNav');
+    const setMenu = (open) => {
+        btn.setAttribute('aria-expanded', String(open));
+        btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        menu.hidden = !open;
+    };
+    btn?.addEventListener('click', () => setMenu(menu.hidden));
+    menu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+    addEventListener('keydown', e => { if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false); });
 
-document.addEventListener('DOMContentLoaded', () => {
+    // In-page video player (Google Drive preview). The Drive link is offered inside the player.
+    const player = document.getElementById('player');
+    const frame = document.getElementById('playerFrame');
+    const iframe = document.getElementById('playerIframe');
+    const title = document.getElementById('playerTitle');
+    const link = document.getElementById('playerLink');
+    const closeBtn = document.getElementById('playerClose');
+    let lastTile = null;
 
-    // 1. Mobile Menu Drawer Navigation
-    const mobileToggle = document.getElementById('mobileMenuToggle');
-    const mobileNav = document.getElementById('mobileNav');
-    const mobileLinks = document.querySelectorAll('.mobile-nav-link, .mobile-nav-cta a');
-
-    function toggleMobileMenu(forceState) {
-        const isOpen = typeof forceState === 'boolean' ? forceState : !mobileNav.classList.contains('open');
-        mobileToggle?.classList.toggle('open', isOpen);
-        mobileNav?.classList.toggle('open', isOpen);
-        mobileToggle?.setAttribute('aria-expanded', isOpen.toString());
-        mobileNav?.setAttribute('aria-hidden', (!isOpen).toString());
-        document.body.style.overflow = isOpen ? 'hidden' : '';
+    function openVideo(tile) {
+        lastTile = tile;
+        const id = tile.dataset.video;
+        title.textContent = tile.dataset.title || '';
+        link.href = `https://drive.google.com/file/d/${id}/view`;
+        frame.classList.toggle('vertical', tile.dataset.aspect === 'vertical');
+        iframe.src = `https://drive.google.com/file/d/${id}/preview`;
+        player.hidden = false;
+        document.body.style.overflow = 'hidden';
+        closeBtn.focus();
     }
+    function closeVideo() {
+        player.hidden = true;
+        iframe.src = 'about:blank';
+        document.body.style.overflow = '';
+        lastTile?.focus();
+    }
+    document.querySelectorAll('[data-video]').forEach(tile => tile.addEventListener('click', () => openVideo(tile)));
+    closeBtn?.addEventListener('click', closeVideo);
+    player?.addEventListener('click', e => { if (e.target === player) closeVideo(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && player && !player.hidden) closeVideo(); });
 
-    mobileToggle?.addEventListener('click', () => toggleMobileMenu());
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    mobileLinks.forEach(link => {
-        link.addEventListener('click', () => toggleMobileMenu(false));
+    // 3D tilt with a glare that follows the pointer
+    if (fine && !still) document.querySelectorAll('.tilt').forEach(el => {
+        el.addEventListener('pointermove', e => {
+            const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+            el.classList.add('hover');
+            el.style.setProperty('--ry', `${(x - .5) * 14}deg`);
+            el.style.setProperty('--rx', `${(.5 - y) * 12}deg`);
+            el.style.setProperty('--mx', `${x * 100}%`);
+            el.style.setProperty('--my', `${y * 100}%`);
+        });
+        el.addEventListener('pointerleave', () => {
+            el.classList.remove('hover');
+            el.style.setProperty('--rx', '0deg');
+            el.style.setProperty('--ry', '0deg');
+        });
     });
 
-    // 2. Reading Progress Bar & Header Scroll State
-    const progressBar = document.querySelector('.reading-progress-bar');
-    const header = document.querySelector('.header');
+    // Scroll reveal (cards tip up into place)
+    const revealer = new IntersectionObserver(entries => entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const sibs = [...en.target.parentElement.children].filter(c => c.classList.contains('reveal'));
+        en.target.style.transitionDelay = `${Math.max(0, sibs.indexOf(en.target)) * 80}ms`;
+        en.target.classList.add('in');
+        setTimeout(() => { en.target.style.transitionDelay = ''; }, 1400);
+        revealer.unobserve(en.target);
+    }), { threshold: .15 });
+    document.querySelectorAll('.reveal').forEach(el => still ? el.classList.add('in') : revealer.observe(el));
 
-    window.addEventListener('scroll', () => {
-        const scrollTotal = document.documentElement.scrollHeight - window.innerHeight;
-        const progress = scrollTotal > 0 ? (window.scrollY / scrollTotal) * 100 : 0;
-        if (progressBar) progressBar.style.width = `${progress}%`;
+    // Stats count up
+    const counter = new IntersectionObserver(entries => entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const b = en.target, end = +b.dataset.count, plus = b.textContent.includes('+') ? '+' : '';
+        const t0 = performance.now();
+        const step = now => { const k = Math.min(1, (now - t0) / 1200); b.textContent = Math.round(end * (1 - (1 - k) ** 3)) + plus; if (k < 1) requestAnimationFrame(step); };
+        if (!still) requestAnimationFrame(step);
+        counter.unobserve(b);
+    }), { threshold: .6 });
+    document.querySelectorAll('[data-count]').forEach(b => counter.observe(b));
 
-        if (window.scrollY > 20) {
-            header?.classList.add('scrolled');
-        } else {
-            header?.classList.remove('scrolled');
-        }
+    // Logo pattern spotlight follows the pointer
+    const bgp = document.getElementById('bgp');
+    if (fine && bgp) addEventListener('pointermove', e => {
+        bgp.style.setProperty('--cx', e.clientX + 'px');
+        bgp.style.setProperty('--cy', e.clientY + 'px');
     }, { passive: true });
 
-    // 3. Smooth Non-Disruptive Luxury Cursor (Pointer devices only)
-    const cursorDot = document.querySelector('.cursor-dot');
-    const cursorCircle = document.querySelector('.cursor-circle');
-
-    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && cursorDot && cursorCircle) {
-        let mouseX = -100, mouseY = -100;
-        let circleX = -100, circleY = -100;
-
-        window.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-            cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+    // Cursor that turns into a Play button over videos
+    const cur = document.getElementById('cursor');
+    if (fine && cur) {
+        addEventListener('pointermove', e => {
+            cur.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+            cur.classList.add('on');
+            cur.classList.toggle('play', !!e.target.closest('[data-video]'));
         }, { passive: true });
-
-        function renderCursor() {
-            circleX += (mouseX - circleX) * 0.18;
-            circleY += (mouseY - circleY) * 0.18;
-            cursorCircle.style.transform = `translate3d(${circleX}px, ${circleY}px, 0)`;
-            requestAnimationFrame(renderCursor);
-        }
-        renderCursor();
-
-        const interactiveTargets = document.querySelectorAll('a, button, [data-tilt], .btn-play-trigger');
-        interactiveTargets.forEach(el => {
-            el.addEventListener('mouseenter', () => cursorCircle.classList.add('cursor-hover'));
-            el.addEventListener('mouseleave', () => cursorCircle.classList.remove('cursor-hover'));
-        });
+        document.addEventListener('pointerleave', () => cur.classList.remove('on'));
     }
 
-    // 4. Subtle 3D Tilt Effect on Desktop
-    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const tiltCards = document.querySelectorAll('[data-tilt]');
-        tiltCards.forEach(card => {
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const centerX = rect.width / 2;
-                const centerY = rect.height / 2;
-                const rotateX = ((y - centerY) / centerY) * -5;
-                const rotateY = ((x - centerX) / centerX) * 5;
+    // Hero waves: two fans of thin silver lines that drift slowly
+    const cv = document.getElementById('waves');
+    if (!cv) return;
+    const cx = cv.getContext('2d');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, visible = true;
 
-                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+    function size() {
+        const d = Math.min(devicePixelRatio || 1, 2);
+        W = cv.clientWidth; H = cv.clientHeight;
+        cv.width = W * d; cv.height = H * d;
+        cx.setTransform(d, 0, 0, d, 0, 0);
+    }
 
-                const shine = card.querySelector('.card-shine');
-                if (shine) {
-                    shine.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(212, 175, 55, 0.15) 0%, transparent 60%)`;
+    function draw(t) {
+        cx.clearRect(0, 0, W, H);
+        const glow = cx.createRadialGradient(W / 2, H * .62, 0, W / 2, H * .62, W * .45);
+        glow.addColorStop(0, 'rgba(245,245,243,.2)');
+        glow.addColorStop(1, 'rgba(245,245,243,0)');
+        cx.fillStyle = glow;
+        cx.fillRect(0, 0, W, H);
+        const N = 64;
+        for (const side of [-1, 1]) {
+            for (let i = 0; i < N; i++) {
+                const k = i / (N - 1);
+                cx.beginPath();
+                for (let s = 0; s <= 60; s++) {
+                    const u = s / 60;
+                    const x = W / 2 + side * (W * .08 + u * W * .5 + k * W * .05);
+                    const y = H * (.12 + k * .5) + Math.sin(u * 3.2 + k * 2 + t * .0004) * H * .05 * (1 - k * .4) + u * u * H * .35 * (1 - k) - u * H * .25;
+                    s ? cx.lineTo(x, y) : cx.moveTo(x, y);
                 }
-            });
-
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = '';
-                const shine = card.querySelector('.card-shine');
-                if (shine) shine.style.background = '';
-            });
-        });
-    }
-
-    // 5. Scroll Reveal Observer
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const revealElements = document.querySelectorAll('.reveal');
-        const revealObserver = new IntersectionObserver((entries, obs) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('active');
-                    obs.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: 0.1,
-            rootMargin: '0px 0px -30px 0px'
-        });
-
-        revealElements.forEach(el => revealObserver.observe(el));
-    } else {
-        document.querySelectorAll('.reveal').forEach(el => el.classList.add('active'));
-    }
-
-    // 6. Accessible On-Demand Video Modal Engine
-    const videoModal = document.getElementById('videoModal');
-    const modalBackdrop = document.getElementById('modalBackdrop');
-    const modalCloseBtn = document.getElementById('modalCloseBtn');
-    const modalIframe = document.getElementById('modalIframe');
-    const modalTitle = document.getElementById('modalVideoTitle');
-    const modalBadge = document.getElementById('modalVideoBadge');
-    const modalDirectLink = document.getElementById('modalDirectLink');
-    const modalFallbackLink = document.getElementById('modalFallbackLink');
-    const modalContainer = document.getElementById('modalPlayerContainer');
-    const modalDialog = videoModal?.querySelector('.video-modal-dialog');
-    const modalSpinner = document.getElementById('modalSpinner');
-
-    let previousActiveElement = null;
-
-    function openVideoModal(triggerBtn) {
-        if (!videoModal || !modalIframe) return;
-
-        previousActiveElement = triggerBtn || document.activeElement;
-
-        const videoId = triggerBtn.getAttribute('data-video-id');
-        const title = triggerBtn.getAttribute('data-video-title') || 'Featured Project';
-        const category = triggerBtn.getAttribute('data-video-category') || 'Video Showcase';
-        const aspect = triggerBtn.getAttribute('data-video-aspect') || 'landscape';
-        const previewUrl = `https://drive.google.com/file/d/${videoId}/preview`;
-        const directViewUrl = `https://drive.google.com/file/d/${videoId}/view`;
-
-        // Update Modal Metadata
-        if (modalTitle) modalTitle.textContent = title;
-        if (modalBadge) modalBadge.textContent = category;
-        if (modalDirectLink) modalDirectLink.href = directViewUrl;
-        if (modalFallbackLink) modalFallbackLink.href = directViewUrl;
-
-        // Toggle Landscape vs 9:16 Vertical Reel Mode
-        if (aspect === 'vertical') {
-            modalContainer?.classList.remove('landscape-mode');
-            modalContainer?.classList.add('vertical-mode');
-            modalDialog?.classList.add('vertical-dialog');
-        } else {
-            modalContainer?.classList.remove('vertical-mode');
-            modalContainer?.classList.add('landscape-mode');
-            modalDialog?.classList.remove('vertical-dialog');
-        }
-
-        // Show Spinner until load
-        if (modalSpinner) modalSpinner.style.display = 'flex';
-
-        modalIframe.onload = () => {
-            if (modalSpinner) modalSpinner.style.display = 'none';
-        };
-
-        // Load iframe only on demand
-        modalIframe.src = previewUrl;
-
-        // Open modal
-        videoModal.classList.add('active');
-        videoModal.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-
-        // Focus close button for accessible keyboard nav
-        setTimeout(() => {
-            modalCloseBtn?.focus();
-        }, 100);
-    }
-
-    function closeVideoModal() {
-        if (!videoModal || !modalIframe) return;
-
-        videoModal.classList.remove('active');
-        videoModal.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-
-        // Stop video playback immediately
-        modalIframe.src = 'about:blank';
-
-        // Return focus to triggering button
-        if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
-            previousActiveElement.focus();
-        }
-    }
-
-    // Attach trigger clicks to all play buttons
-    document.querySelectorAll('.btn-play-trigger, .btn-play-trigger-circle, .btn-card-action').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            openVideoModal(btn);
-        });
-    });
-
-    modalCloseBtn?.addEventListener('click', closeVideoModal);
-    modalBackdrop?.addEventListener('click', closeVideoModal);
-
-    // Escape Key Listener to dismiss modal & mobile menu
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            if (videoModal?.classList.contains('active')) {
-                closeVideoModal();
-            } else if (mobileNav?.classList.contains('open')) {
-                toggleMobileMenu(false);
+                const a = .12 + .75 * Math.sin(k * Math.PI) ** 3;
+                const lg = cx.createLinearGradient(W / 2, 0, W / 2 + side * W * .55, 0);
+                lg.addColorStop(0, 'rgba(245,245,243,0)');
+                lg.addColorStop(.25, `rgba(245,245,243,${a})`);
+                lg.addColorStop(1, `rgba(140,140,140,${a * .3})`);
+                cx.strokeStyle = lg;
+                cx.lineWidth = 1;
+                cx.stroke();
             }
         }
-    });
+    }
 
-    // 7. Accessible Smooth Anchor Scrolling
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            const targetId = this.getAttribute('href');
-            if (targetId === '#' || targetId === '') return;
-            const target = document.querySelector(targetId);
-            if (target) {
-                e.preventDefault();
-                target.scrollIntoView({
-                    behavior: 'smooth'
-                });
-            }
-        });
-    });
-});
+    function loop(t) {
+        if (visible) draw(t);
+        requestAnimationFrame(loop);
+    }
+
+    size();
+    addEventListener('resize', () => { size(); draw(performance.now()); });
+    new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(cv);
+    if (reduce) draw(0); else requestAnimationFrame(loop);
+})();
