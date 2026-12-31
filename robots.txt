@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://s7s-mu.vercel.app/sitemap.xml
