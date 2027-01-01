@@ -109,6 +109,8 @@ p{margin:0}
   .t-cta{grid-column:1 / span 2;grid-row:auto / span 2}
 }
 
+.t-wide{aspect-ratio:16/9}
+
 /* services */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:var(--gap)}
 .cards .card{padding:24px;display:flex;flex-direction:column;gap:10px}
